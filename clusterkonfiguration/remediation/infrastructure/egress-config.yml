@@ -1,0 +1,10 @@
+apiVersion: k8s.ovn.org/v1
+kind: EgressIP
+metadata:
+  name: okdlab-egress
+spec:
+  egressIPs:
+  - 192.168.179.100
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: egress-test

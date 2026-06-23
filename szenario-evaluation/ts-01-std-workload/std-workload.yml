@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ts-01-web
+  labels:
+    app: ts-01-web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ts-01-web
+  template:
+    metadata:
+      labels:
+        app: ts-01-web
+    spec:
+      containers:
+      - name: nginx
+        image: docker.io/library/nginx:latest
+        ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ts-01-web-svc
+spec:
+  selector:
+    app: ts-01-web
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80

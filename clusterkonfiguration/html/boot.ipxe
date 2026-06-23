@@ -1,0 +1,4 @@
+#!ipxe
+echo "MAC detected as ${mac:hexhyp}."
+echo "Chaining to node-specific configuration..."
+chain http://192.168.179.10:8080/boot-${mac:hexhyp}.ipxe

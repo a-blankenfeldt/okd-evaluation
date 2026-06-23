@@ -1,0 +1,21 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: ScanSetting
+metadata:
+  name: bsi-2022-hardened
+  namespace: openshift-compliance
+spec:
+  rawResultStorage:
+    size: "2Gi"
+    pvAccessModes:
+      - ReadWriteOnce
+    nodeSelector:
+      kubernetes.io/hostname: "worker0"
+  roles:
+    - master
+    - worker
+  schedule: "0 23 * * 0" # run scan every sunday at 23:00
+  scanTolerations:
+    - key: node-role.kubernetes.io/master
+      operator: Exists
+      effect: NoSchedule
+  autoApplyRemediations: false

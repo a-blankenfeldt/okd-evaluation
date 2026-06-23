@@ -1,0 +1,19 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: ScanSetting
+metadata:
+  name: bsi-2022-scan-setting
+  namespace: openshift-compliance
+spec:
+  rawResultStorage:
+    size: "2Gi"
+    pvAccessModes:
+      - ReadWriteOnce
+    nodeSelector:
+      kubernetes.io/hostname: "worker0"
+  roles:
+    - master
+    - worker
+  scanTolerations:
+    - key: node-role.kubernetes.io/master
+      operator: Exists
+      effect: NoSchedule

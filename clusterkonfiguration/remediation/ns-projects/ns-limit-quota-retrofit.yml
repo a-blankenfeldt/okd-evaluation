@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: project-quota
+  namespace: ts-01-std-workload
+spec:
+  hard:
+    cpu: "1"
+    memory: 2Gi
+    pods: "20"
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: project-quota
+  namespace: ts-02-pod-communication
+spec:
+  hard:
+    cpu: "1"
+    memory: 2Gi
+    pods: "20"
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: project-quota
+  namespace: ts-03-troubleshooting
+spec:
+  hard:
+    cpu: "1"
+    memory: 2Gi
+    pods: "20"
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: project-quota
+  namespace: ts-04-cicd
+spec:
+  hard:
+    cpu: "1"
+    memory: 2Gi
+    pods: "20"

@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: iperf3-server
+  namespace: load-generators
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: iperf3-server
+  template:
+    metadata:
+      labels:
+        app: iperf3-server
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: worker0
+      imagePullSecrets:
+      - name: dockerhub-auth
+      containers:
+      - name: iperf3
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "50Mi"
+          limits:
+            cpu: "1000m"
+            memory: "1Gi"
+        image: docker.io/networkstatic/iperf3
+        command: ["iperf3", "-s"]
+        ports:
+        - containerPort: 5201
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: iperf3-server
+  namespace: load-generators
+spec:
+  selector:
+    app: iperf3-server
+  ports:
+  - port: 5201
+    targetPort: 5201
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: iperf3-client
+  namespace: load-generators
+spec:
+  template:
+    metadata:
+      labels:
+        app: iperf3-client
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: worker1
+      restartPolicy: OnFailure
+      imagePullSecrets:
+      - name: dockerhub-auth
+      initContainers:
+      - name: wait-for-server-dns
+        image: docker.io/library/busybox:1.36
+        command: ['sh', '-c', 'while ! nslookup -port=5353 iperf3-server.load-generators.svc.cluster.local 10.129.0.47; do echo "Waiting for Server DNS..."; sleep 2; done']
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "50Mi"
+          limits:
+            cpu: "100m"
+            memory: "50Mi"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+          runAsNonRoot: true
+      containers:
+      - name: iperf3
+        image: docker.io/networkstatic/iperf3
+        # Runs a 30-minute (1800 seconds) test, outputting stats every 10 seconds
+        command: ["iperf3", "-c", "iperf3-server.load-generators.svc.cluster.local.", "-t", "1800", "-i", "10"]
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "50Mi"
+          limits:
+            cpu: "1000m"
+            memory: "1Gi"

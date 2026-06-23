@@ -1,0 +1,15 @@
+apiVersion: quota.openshift.io/v1
+kind: ClusterResourceQuota
+metadata:
+  name: global-tenant-quota
+spec:
+  selector:
+    labels:
+      matchLabels:
+        tenant: "true" 
+  quota:
+    hard:
+      requests.cpu: "1"
+      requests.memory: "4Gi"
+      limits.cpu: "4"
+      limits.memory: "4Gi"

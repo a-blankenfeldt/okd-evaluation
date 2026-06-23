@@ -1,0 +1,4 @@
+#!ipxe
+kernel http://192.168.179.10:8080/coreos/kernel initrd=initramfs.img console=ttyS0,115200n8 coreos.inst.install_dev=/dev/vda coreos.inst.ignition_url=http://192.168.179.10:8080/ignition/52-54-00-aa-bb-cc.ign coreos.live.rootfs_url=http://192.168.179.10:8080/coreos/rootfs.img ip=192.168.179.20::192.168.179.1:255.255.255.0:bootstrap::none:192.168.179.10 ipv6.disable_ipv6=1
+initrd http://192.168.179.10:8080/coreos/initramfs.img
+boot

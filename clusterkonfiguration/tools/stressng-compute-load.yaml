@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: compute-io-stress
+  namespace: load-generators
+spec:
+  selector:
+    matchLabels:
+      name: compute-io-stress
+  template:
+    metadata:
+      labels:
+        name: compute-io-stress
+    spec:
+      nodeSelector:
+        node-role.kubernetes.io/worker: "" # Only target workers
+      containers:
+      - name: stress-ng
+        image: polinux/stress-ng
+        # 2 CPU workers, 2 VM (memory) workers allocating 1GB each for 30 minutes
+        command: ["stress-ng"]
+        args: ["--cpu", "2", "--vm", "2", "--vm-bytes", "1G", "--timeout", "1800s"]
+        resources:
+          requests:
+            cpu: "10m"
+            memory: "2500Mi"
+          limits:
+            cpu: "4"
+            memory: "4Gi"

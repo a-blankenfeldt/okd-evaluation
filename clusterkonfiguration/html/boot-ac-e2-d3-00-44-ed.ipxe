@@ -1,0 +1,4 @@
+#!ipxe
+kernel http://192.168.179.10:8080/coreos/kernel initrd=initramfs.img coreos.inst.install_dev=/dev/nvme0n1 coreos.inst.ignition_url=http://192.168.179.10:8080/ignition/ac-e2-d3-00-44-ed.ign coreos.live.rootfs_url=http://192.168.179.10:8080/coreos/rootfs.img ip=192.168.179.31::192.168.179.1:255.255.255.0:worker0::none:192.168.179.10 ipv6.disable_ipv6=1
+initrd http://192.168.179.10:8080/coreos/initramfs.img
+boot

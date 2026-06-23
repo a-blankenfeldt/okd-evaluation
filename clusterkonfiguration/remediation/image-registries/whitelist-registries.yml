@@ -1,0 +1,35 @@
+apiVersion: config.openshift.io/v1
+kind: Image
+metadata:
+  name: cluster
+spec:
+  registrySources:
+    allowedRegistries:
+      - registry.redhat.io # official redhat source
+      - registry.access.redhat.com # official redhat source
+      - quay.io/okd/scos-content # redhad image for debug pods
+      - image-registry.openshift-image-registry.svc:5000 # internal cluster registry
+      - docker.io/polinux/stress-ng # compute stresstest image
+      - docker.io/networkstatic/iperf3 # network stresstest image
+      - docker.io/library/busybox:latest # initcontainer and debugging for iperf3
+      - docker.io/library/nginx # image for evaluation task ts-01
+      - docker.io/nginxinc/nginx-unprivileged # unprivileged nginx for ts-01
+  allowedRegistriesForImport:
+    - domainName: registry.redhat.io
+      insecure: false
+    - domainName: registry.access.redhat.com
+      insecure: false
+    - domainName: quay.io/okd/scos-content
+      insecure: false
+    - domainName: image-registry.openshift-image-registry.svc:5000
+      insecure: false
+    - domainName: docker.io/polinux/stress-ng
+      insecure: false
+    - domainName: docker.io/networkstatic/iperf3
+      insecure: false
+    - domainName: docker.io/library/busybox:1.36
+      insecure: false
+    - domainName: docker.io/library/nginx
+      insecure: false
+    - domainName: docker.io/nginxinc/nginx-unprivileged
+      insecure: false

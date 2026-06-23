@@ -1,0 +1,24 @@
+---
+- name: Apply Network Labels to Worker Nodes
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    target_nodes:
+      - worker0
+      - worker1
+    kubeconfig_path: "/home/okadmin/.kube/config"
+
+  tasks:
+    - name: Enforce Egress Assignable Label on Worker Nodes
+      kubernetes.core.k8s:
+        state: present
+        kubeconfig: "{{ kubeconfig_path }}"
+        definition:
+          apiVersion: v1
+          kind: Node
+          metadata:
+            name: "{{ item }}"
+            labels:
+              k8s.ovn.org/egress-assignable: ""
+      loop: "{{ target_nodes }}"

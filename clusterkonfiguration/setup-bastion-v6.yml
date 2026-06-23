@@ -1,0 +1,419 @@
+#---
+- name: Configure Bastion Node Infrastructure
+  hosts: localhost
+  connection: local
+  become: yes
+  gather_facts: no
+  vars:
+    base_dir: "/opt/okd-lab"
+    bastion_ip: "192.168.179.10"
+    cluster_domain: "lab.okd.local"
+    gateway_ip: "192.168.179.1"
+    bastion_interface: "br0"
+    ipxe_source: "http://boot.ipxe.org/x86_64-efi/snponly.efi"
+    okd_version: "4.21.0-okd-scos.11"
+    okd_base_url: "https://github.com/okd-project/okd/releases/download"
+    ssh_public_key: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPeZy8l4bVvEXRl90AdSiU6XV9ez8m7kn990qJg0dj3b okadmin@bastion'
+    pull_secret: '{"auths":{"cloud.openshift.com":{"auth":"b3BlbnNoaWZ0LXJlbGVhc2UtZGV2K29jbV9hY2Nlc3NfZTNmYWNjMGRlZGU1NDE4OTkxZWQ1YWU1NGQwMGQyMjc6NkdQSFNFQ0dWRkJHWDVPQUZCNUZLWlVDQ0haTFFLSDQ3WUg0VUcyRFRFWDQ1TVVWQ0g5UTJHOUFXRUJLOUFTOA==","email":"a.blankenfeldt@googlemail.com"},"quay.io":{"auth":"b3BlbnNoaWZ0LXJlbGVhc2UtZGV2K29jbV9hY2Nlc3NfZTNmYWNjMGRlZGU1NDE4OTkxZWQ1YWU1NGQwMGQyMjc6NkdQSFNFQ0dWRkJHWDVPQUZCNUZLWlVDQ0haTFFLSDQ3WUg0VUcyRFRFWDQ1TVVWQ0g5UTJHOUFXRUJLOUFTOA==","email":"a.blankenfeldt@googlemail.com"},"registry.connect.redhat.com":{"auth":"fHVoYy1wb29sLTVjNjRmMjk0LWFmNjMtNDhlMy1hYWViLTNlNjMxZTQzYTkzYjpleUpoYkdjaU9pSlNVelV4TWlKOS5leUp6ZFdJaU9pSXhaVFprTVdVeVptTm1ZVGcwTTJabU9XWXdORGxtWVdNNFpUa3dZakpqWmlKOS5xTGpxQU0ta1NfcTJSS083b1AzcllVaFBjd00yVm9hdVVVcnA5RUpmMFVVa3E1WVpLdlBBYXpZMVBNeTl5UHU3cG12QXdOQTQ2VHNBTGwwa0IzYmR3ZV9RYXhoX05EWUNUdTYwMXRFcVB0YkRhSW5zdGZyLUZ6WDhGU1RBWGU3SGlRNGVzcl9jMTFGNVBPal9TcjZGWVpPd1FuUTBhYm1xNWpxSmVHT0RJWU05Y3FVZ0ZvR3dyY1J0ZmE5MFVpazZ1WDBsYlM0QnJOSXltTHFsSHF5RkpWY3NLcm80V1hMZkY1X1BuOE1ZR2pCUFRFOTlGSUxNQ1pTTHlJYVdVOEV5ZHY4MWV4M3hPSW5yV2I3b3F0M1g5ZG1xcF9IZWVvZ3ZlZzJyMzFEQlNhMVFyallZSjJEV09ucUsxNDZvNElBWEtPdDN5X0YyYlpBWHRXNDVrSExIYk51MFcydmJmeFZKVnNOaFZVVWd3OXRwOE1VamhfUGZDS1o2UkN1TEVodDlmNGRTaFZqZFRuYUx4bVFjUUtZMEFMdkRpRWJjbVdzS2ltM2QzU1ZKdnRmXy1FYWNJRl9HZEx4N3FBaFg2bHNnMnprLUdQdnQtT2NhYWF2Z3JHX0hZeGNZd3g1QUNTWWpmQ1pXbWxld0JwTmRHSFJNYUhtZHNTd010clE2c3F2TjEtbnU3Z2tIbXZXYW5GbVp3SFZ0bFVPdVM3VFBxVDBwNm5wS1hFRVd0VFFWVWxRdlNOZUREZjRWRURFSHJFWWRzQ0tOTnVnXzZmakNOLVcxMXVMOFR3NTlUb1hsV3R3eXpYSlpVdUluYThvY20tci0zVUtITzVIX080Vmc4QktYOEFyREpyQWczOS1reDhxTkNwMWN5ekdtaHhTV3VSWmw0d1dudGJwS0NBNA==","email":"a.blankenfeldt@googlemail.com"},"registry.redhat.io":{"auth":"fHVoYy1wb29sLTVjNjRmMjk0LWFmNjMtNDhlMy1hYWViLTNlNjMxZTQzYTkzYjpleUpoYkdjaU9pSlNVelV4TWlKOS5leUp6ZFdJaU9pSXhaVFprTVdVeVptTm1ZVGcwTTJabU9XWXdORGxtWVdNNFpUa3dZakpqWmlKOS5xTGpxQU0ta1NfcTJSS083b1AzcllVaFBjd00yVm9hdVVVcnA5RUpmMFVVa3E1WVpLdlBBYXpZMVBNeTl5UHU3cG12QXdOQTQ2VHNBTGwwa0IzYmR3ZV9RYXhoX05EWUNUdTYwMXRFcVB0YkRhSW5zdGZyLUZ6WDhGU1RBWGU3SGlRNGVzcl9jMTFGNVBPal9TcjZGWVpPd1FuUTBhYm1xNWpxSmVHT0RJWU05Y3FVZ0ZvR3dyY1J0ZmE5MFVpazZ1WDBsYlM0QnJOSXltTHFsSHF5RkpWY3NLcm80V1hMZkY1X1BuOE1ZR2pCUFRFOTlGSUxNQ1pTTHlJYVdVOEV5ZHY4MWV4M3hPSW5yV2I3b3F0M1g5ZG1xcF9IZWVvZ3ZlZzJyMzFEQlNhMVFyallZSjJEV09ucUsxNDZvNElBWEtPdDN5X0YyYlpBWHRXNDVrSExIYk51MFcydmJmeFZKVnNOaFZVVWd3OXRwOE1VamhfUGZDS1o2UkN1TEVodDlmNGRTaFZqZFRuYUx4bVFjUUtZMEFMdkRpRWJjbVdzS2ltM2QzU1ZKdnRmXy1FYWNJRl9HZEx4N3FBaFg2bHNnMnprLUdQdnQtT2NhYWF2Z3JHX0hZeGNZd3g1QUNTWWpmQ1pXbWxld0JwTmRHSFJNYUhtZHNTd010clE2c3F2TjEtbnU3Z2tIbXZXYW5GbVp3SFZ0bFVPdVM3VFBxVDBwNm5wS1hFRVd0VFFWVWxRdlNOZUREZjRWRURFSHJFWWRzQ0tOTnVnXzZmakNOLVcxMXVMOFR3NTlUb1hsV3R3eXpYSlpVdUluYThvY20tci0zVUtITzVIX080Vmc4QktYOEFyREpyQWczOS1reDhxTkNwMWN5ekdtaHhTV3VSWmw0d1dudGJwS0NBNA==","email":"a.blankenfeldt@googlemail.com"}}}'
+
+    
+# nodes
+  
+
+    bootstrap:
+      - { name: "bootstrap", ip: "192.168.179.20", mac: "52:54:00:aa:bb:cc"}
+    control_plane:
+      - { name: "control0", ip: "192.168.179.21", mac: "AC:E2:D3:00:3C:AD" }
+      - { name: "control1", ip: "192.168.179.22", mac: "AC:E2:D3:00:3E:90" }
+      - { name: "control2", ip: "192.168.179.23", mac: "AC:E2:D3:00:3E:16" }
+    workers:
+      - { name: "worker0", ip: "192.168.179.31", mac: "AC:E2:D3:00:44:ED" }
+      - { name: "worker1", ip: "192.168.179.32", mac: "AC:E2:D3:00:3E:23" }
+
+  tasks:
+
+   
+# directories
+
+
+    - name: Set up directory structure
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: '0755'
+      loop:
+        - "{{ base_dir }}"
+        - "{{ base_dir }}/dnsmasq"
+        - "{{ base_dir }}/haproxy"
+        - "{{ base_dir }}/containers"
+        - "{{ base_dir }}/html"
+        - "{{ base_dir }}/html/coreos"
+        - "{{ base_dir }}/html/ignition"
+        - "{{ base_dir }}/tftpboot"
+        - "{{ base_dir }}/okd-install"
+
+
+# bastion infrastructure
+
+
+    - name: Generate dnsmasq.conf
+      ansible.builtin.copy:
+        dest: "{{ base_dir }}/dnsmasq/dnsmasq.conf"
+        content: |
+          # Listen on Bastion IP
+          interface={{ bastion_interface }}
+          listen-address={{ bastion_ip }}
+          bind-interfaces
+
+          # Upstream DNS & Loop Prevention
+          no-resolv
+          server=192.168.179.1
+          server=1.1.1.1
+          server=8.8.8.8
+          local=/{{ cluster_domain }}/
+
+          # OKD DNS Records
+          address=/api.{{ cluster_domain }}/{{ bastion_ip }}
+          address=/api-int.{{ cluster_domain }}/{{ bastion_ip }}
+          address=/.apps.{{ cluster_domain }}/{{ bastion_ip }}
+
+          # DHCP Setup for 192.168.179.x subnet
+          dhcp-range=192.168.179.50,192.168.179.99,255.255.255.0,12h
+          dhcp-option=option:router,{{ gateway_ip }}
+          dhcp-option=option:dns-server,{{ bastion_ip }}
+
+          # Static IP Bindings for nodes
+          {% for host in control_plane + workers + bootstrap %}
+          dhcp-host={{ host.mac }},{{ host.ip }},{{ host.name }}, infinite
+          {% endfor %}
+
+          # PXE/TFTP Settings
+          enable-tftp
+          tftp-root=/var/lib/tftpboot
+          dhcp-userclass=set:ipxe,iPXE
+          dhcp-boot=tag:!ipxe,snponly.efi
+          dhcp-boot=tag:ipxe,http://{{ bastion_ip }}:8080/boot.ipxe
+
+          # Observability
+          log-dhcp
+          log-queries
+          log-facility=-
+
+    - name: Generate haproxy.cfg
+      ansible.builtin.copy:
+        dest: "{{ base_dir }}/haproxy/haproxy.cfg"
+        content: |
+          global
+            log stdout format raw local0
+            maxconn 4000
+          defaults
+            log global
+            mode tcp
+            option tcplog
+            option dontlognull
+            retries 3
+            timeout queue 1m
+            timeout connect 10s
+            timeout client 1m
+            timeout server 1m
+
+          # Frontends
+          frontend api-server
+            bind *:6443
+            default_backend control-plane-api
+          frontend machine-config
+            bind *:22623
+            default_backend control-plane-mco
+          frontend ingress-http
+            bind *:80
+            default_backend workers-http
+          frontend ingress-https
+            bind *:443
+            default_backend workers-https
+
+          # Backends 
+          backend control-plane-api
+            balance roundrobin
+            server bootstrap {{ bootstrap[0].ip }}:6443 check
+            {% for host in control_plane %}
+              server {{ host.name }} {{ host.ip }}:6443 check
+            {% endfor %}
+
+          backend control-plane-mco
+            balance roundrobin
+            server bootstrap {{ bootstrap[0].ip }}:22623 check
+            {% for host in control_plane %}
+              server {{ host.name }} {{ host.ip }}:22623 check
+            {% endfor %}
+
+          backend workers-http
+            balance roundrobin
+            {% for host in workers %}
+              server {{ host.name }} {{ host.ip }}:80 check
+            {% endfor %}
+
+          backend workers-https
+            balance roundrobin
+            {% for host in workers %}
+              server {{ host.name }} {{ host.ip }}:443 check
+            {% endfor %}
+
+    - name: Generate podman-compose.yml
+      ansible.builtin.copy:
+        dest: "{{ base_dir }}/containers/podman-compose.yml"
+        content: |
+          version: '3.8'
+          services:
+            dnsmasq:
+              image: docker.io/strm/dnsmasq:latest
+              container_name: okd-dnsmasq
+              network_mode: "host"
+              cap_add:
+                - NET_ADMIN
+                - NET_RAW
+              volumes:
+                - "{{ base_dir }}/dnsmasq/dnsmasq.conf:/etc/dnsmasq.conf:ro"
+                - "{{ base_dir }}/tftpboot:/var/lib/tftpboot:ro"
+              restart: always
+
+            haproxy:
+              image: docker.io/library/haproxy:alpine
+              container_name: okd-haproxy
+              network_mode: "host"
+              cap_add:
+                - NET_BIND_SERVICE
+              volumes:
+                - "{{ base_dir }}/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"
+              restart: always
+
+            webserver:
+              image: docker.io/library/nginx:alpine
+              container_name: okd-webserver
+              ports:
+                - "8080:80"
+              volumes:
+                - "{{ base_dir }}/html:/usr/share/nginx/html:ro"
+
+
+# oc cli
+
+
+    - name: Download oc lcient
+      ansible.builtin.get_url:
+        url: "{{ okd_base_url }}/{{ okd_version }}/openshift-client-linux-{{ okd_version }}.tar.gz"
+        dest: "/tmp/openshift-client.tar.gz"
+        mode: '0644'
+      async: 900
+      poll: 10
+
+    - name: Extract okd client binaries
+      ansible.builtin.unarchive:
+        src: "/tmp/openshift-client.tar.gz"
+        dest: "/usr/local/bin/"
+        extra_opts:
+          - "oc"
+          - "kubectl"
+        remote_src: yes
+        mode: "0755"
+      become: yes
+
+  
+# OKD installer
+
+
+    - name: Download okd installer
+      ansible.builtin.get_url:
+        url: "{{ okd_base_url }}/{{ okd_version }}/openshift-install-linux-{{ okd_version }}.tar.gz"
+        dest: "/tmp/openshift-install.tar.gz"
+      async: 900
+      poll: 10
+
+    - name: Extract okd installer
+      ansible.builtin.unarchive:
+        src: "/tmp/openshift-install.tar.gz"
+        dest: "/usr/local/bin/"
+        remote_src: yes
+        mode: "0755"
+
+    - name: Extract target stream metadata
+      ansible.builtin.command: /usr/local/bin/openshift-install coreos print-stream-json
+      register: coreos_stream
+
+    - name: Parse artifact urls
+      ansible.builtin.set_fact:
+        coreos_kernel: "{{ (coreos_stream.stdout | from_json).architectures.x86_64.artifacts.metal.formats.pxe.kernel.location }}"
+        coreos_initramfs: "{{ (coreos_stream.stdout | from_json).architectures.x86_64.artifacts.metal.formats.pxe.initramfs.location }}"
+        coreos_rootfs: "{{ (coreos_stream.stdout | from_json).architectures.x86_64.artifacts.metal.formats.pxe.rootfs.location }}"
+
+    - name: Download matching artifacts to nginx directory
+      ansible.builtin.get_url:
+        url: "{{ item.url }}"
+        dest: "{{ base_dir }}/html/coreos/{{ item.dest }}"
+        mode: "0644"
+      async: 900
+      poll: 5
+      loop:
+        - { url: "{{ coreos_kernel }}", dest: "kernel" }
+        - { url: "{{ coreos_initramfs }}", dest: "initramfs.img" }
+        - { url: "{{ coreos_rootfs }}", dest: "rootfs.img" }
+
+    - name: Generate install-config
+      ansible.builtin.copy:
+        dest: "{{ base_dir }}/okd-install/install-config.yaml"
+        content: |
+          apiVersion: v1
+          baseDomain: {{ cluster_domain | regex_replace('^[^.]+\.', '') }}
+          compute:
+            - name: worker
+              replicas: {{ workers | length }}
+          controlPlane:
+            name: master
+            replicas: {{ control_plane | length }}
+          metadata:
+            name: {{ cluster_domain | split('.') | first }}
+          networking:
+            networkType: OVNKubernetes
+            clusterNetwork:
+            - cidr: 10.128.0.0/14
+              hostPrefix: 23
+            serviceNetwork:
+            - 172.30.0.0/16
+          platform:
+            none: {}
+          pullSecret: '{{ pull_secret }}'
+          sshKey: '{{ ssh_public_key }}'
+
+    - name: Compile ignition manifests
+      ansible.builtin.command:
+        cmd: /usr/local/bin/openshift-install create ignition-configs --dir={{ base_dir }}/okd-install
+      args:
+        creates: "{{ base_dir }}/okd-install/master.ign" # ansible can only check for one file created
+
+    - name: Stage bootstrap ignition file
+      ansible.builtin.copy:
+        src: "{{ base_dir }}/okd-install/bootstrap.ign"
+        dest: "{{ base_dir }}/html/ignition/{{ bootstrap[0].mac | lower | replace(':','-') }}.ign"
+        remote_src: yes
+        mode: "0644"
+
+    - name: Stage control plane ignition files
+      ansible.builtin.copy:
+        src: "{{ base_dir }}/okd-install/master.ign"
+        dest: "{{ base_dir }}/html/ignition/{{ item.mac | lower | replace(':','-') }}.ign"
+        remote_src: yes
+        mode: "0644"
+      loop: "{{ control_plane }}"
+
+    - name: Stage worker ignition file
+      ansible.builtin.copy:
+        src: "{{ base_dir }}/okd-install/worker.ign"
+        dest: "{{ base_dir }}/html/ignition/{{ item.mac | lower | replace(':','-') }}.ign"
+        remote_src: yes
+        mode: "0644"
+      loop: "{{ workers }}"
+
+
+# okadmin auth
+
+
+    - name: Ensure .kube directory exists for okadmin
+      ansible.builtin.file:
+        path: "/home/okadmin/.kube"
+        state: directory
+        owner: "okadmin"
+        group: "okadmin"
+        mode: '0755'
+
+    - name: Stage kubeconfig for local administrative access
+      ansible.builtin.copy:
+        src: "{{ base_dir }}/okd-install/auth/kubeconfig"
+        dest: "/home/okadmin/.kube/config"
+        remote_src: yes
+        owner: "okadmin"
+        group: "okadmin"
+        mode: '0600'
+
+
+
+# IPXE setup
+
+
+    - name: Download stripped down uefi ipxe bootloader
+      ansible.builtin.get_url:
+        url: "{{ ipxe_source }}"
+        dest: "{{ base_dir }}/tftpboot/snponly.efi"
+        mode: "0644"
+
+    - name: Generate boot.ipxe script
+      ansible.builtin.copy:
+        dest: "{{ base_dir }}/html/boot.ipxe"
+        content: |
+          #!ipxe
+          echo "MAC detected as ${mac:hexhyp}."
+          echo "Chaining to node-specific configuration..."
+          chain http://192.168.179.10:8080/boot-${mac:hexhyp}.ipxe
+
+    - name: Generate node specific boot scripts - bootstrap
+      ansible.builtin.copy:
+        dest: "{{ base_dir }}/html/boot-{{ item.mac | lower | replace(':','-') }}.ipxe"
+        content: |
+          #!ipxe
+          kernel http://{{ bastion_ip }}:8080/coreos/kernel initrd=initramfs.img console=ttyS0,115200n8 coreos.inst.install_dev=/dev/vda coreos.inst.ignition_url=http://{{ bastion_ip }}:8080/ignition/{{ item.mac | lower | replace(':','-') }}.ign coreos.live.rootfs_url=http://{{ bastion_ip }}:8080/coreos/rootfs.img ip={{ item.ip }}::{{ gateway_ip }}:255.255.255.0:{{ item.name }}::none:{{ bastion_ip }} ipv6.disable_ipv6=1
+          initrd http://{{ bastion_ip }}:8080/coreos/initramfs.img
+          boot
+        mode: '0644'
+      loop: "{{ bootstrap }}"
+
+    - name: Generate node specific boot scripts - control plane
+      ansible.builtin.copy:
+        dest: "{{ base_dir }}/html/boot-{{ item.mac | lower | replace(':','-') }}.ipxe"
+        content: |
+          #!ipxe
+          kernel http://{{ bastion_ip }}:8080/coreos/kernel initrd=initramfs.img coreos.inst.install_dev=/dev/nvme0n1 coreos.inst.ignition_url=http://{{ bastion_ip }}:8080/ignition/{{ item.mac | lower | replace(':','-') }}.ign coreos.live.rootfs_url=http://{{ bastion_ip }}:8080/coreos/rootfs.img ip={{ item.ip }}::{{ gateway_ip }}:255.255.255.0:{{ item.name }}::none:{{ bastion_ip }} ipv6.disable_ipv6=1
+          initrd http://{{ bastion_ip }}:8080/coreos/initramfs.img
+          boot
+        mode: '0644'
+      loop: "{{ control_plane }}"
+
+    - name: Generate node specific boot scripts - workers
+      ansible.builtin.copy:
+        dest: "{{ base_dir }}/html/boot-{{ item.mac | lower | replace(':','-') }}.ipxe"
+        content: |
+          #!ipxe
+          kernel http://{{ bastion_ip }}:8080/coreos/kernel initrd=initramfs.img coreos.inst.install_dev=/dev/nvme0n1 coreos.inst.ignition_url=http://{{ bastion_ip }}:8080/ignition/{{ item.mac | lower | replace(':','-') }}.ign coreos.live.rootfs_url=http://{{ bastion_ip }}:8080/coreos/rootfs.img ip={{ item.ip }}::{{ gateway_ip }}:255.255.255.0:{{ item.name }}::none:{{ bastion_ip }} ipv6.disable_ipv6=1
+          initrd http://{{ bastion_ip }}:8080/coreos/initramfs.img
+          boot
+        mode: '0644'
+      loop: "{{ workers }}"
+
+
+# container start
+
+
+    - name: Run infrastructure containers via podman
+      ansible.builtin.command:
+        cmd: sudo podman-compose -f podman-compose.yml up -d
+        chdir: "{{ base_dir }}/containers"
+      register: compose_output
+      changed_when: "'Started' in compose_output.stdout or 'Created' in compose_output.stdout"
+
+
+# network manager
+
+
+    - name: Discover primary active connection
+      ansible.builtin.shell: nmcli -t -f NAME connection show --active | head -n 1
+      register: nm_active_connection
+      changed_when: false
+
+    - name: Bind bastion dns to local dnsmasq
+      ansible.builtin.command: >
+        nmcli connection modify "{{ nm_active_connection.stdout }}"
+        ipv4.dns "{{ bastion_ip }}"
+        ipv4.dns-search "lab.okd.local"
+        ipv4.ignore-auto-dns yes
+      notify: Reload active connection
+
+  handlers:
+    - name: Reload active connection
+      ansible.builtin.command: nmcli connection up "{{ nm_active_connection.stdout }}"
